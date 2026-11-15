@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme.dart';
+import 'core/app_restarter.dart';
 import 'core/storage/shared_prefs.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/learn_tigrinya/data/mastery_provider.dart';
@@ -18,8 +19,11 @@ void main() async {
   MasteryStorage.loadSettings();
   await NotificationService().init();
   runApp(
-    const ProviderScope(
-      child: MyApp(),
+    AppRestarter(
+      onBeforeRestart: MasteryStorage.loadSettings,
+      child: const ProviderScope(
+        child: MyApp(),
+      ),
     ),
   );
 }

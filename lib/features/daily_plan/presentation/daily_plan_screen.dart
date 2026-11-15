@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/shared_prefs.dart';
+import '../../../core/services/notification_service.dart';
 import '../data/daily_plan_data.dart';
 import '../../micro_macro_calorie_track/domain/nutrition.dart';
 
@@ -131,6 +132,13 @@ class WaterTrackerNotifier extends Notifier<Map<String, List<bool>>> {
     state = newStateMap;
     
     SharedPrefsLogic.instance.setStringList('water_$dayKey', dayList.map((e) => e.toString()).toList());
+
+    final now = DateTime.now().subtract(const Duration(hours: 2));
+    final List<String> dayKeys = [DailyPlanData.mon, DailyPlanData.tue, DailyPlanData.wed, DailyPlanData.thu, DailyPlanData.fri, DailyPlanData.sat, DailyPlanData.sun];
+    final todayKey = dayKeys[now.weekday - 1];
+    if (dayKey == todayKey) {
+      NotificationService().syncWaterReminders(todayWaterState: dayList);
+    }
   }
 }
 
@@ -206,7 +214,7 @@ class DailyPlanScreen extends ConsumerStatefulWidget {
   ConsumerState<DailyPlanScreen> createState() => _DailyPlanScreenState();
 }
 
-class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> with SingleTickerProviderStateMixin {
+class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   final List<String> days = [DailyPlanData.mon, DailyPlanData.tue, DailyPlanData.wed, DailyPlanData.thu, DailyPlanData.fri, DailyPlanData.sat, DailyPlanData.sun, 'nutrition'];
   final List<String> displayDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Nutrition'];
@@ -217,6 +225,9 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> with SingleTi
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NotificationService().requestPermissions();
+    NotificationService().syncWaterReminders();
     _tabController = TabController(length: 8, vsync: this);
     // Set to current day (0 = monday in our tab layout, but DateTime.weekday is 1=Mon, 7=Sun)
     int currentDayIndex = DateTime.now().weekday - 1; 
@@ -231,6 +242,20 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> with SingleTi
     
     // Scroll immediately after first frame render
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentTime());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      NotificationService().syncWaterReminders();
+    }
   }
 
   void _showReasoningDialog() async {
@@ -993,14 +1018,65 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> with SingleTi
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Daily Water Intake',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '1 bottle = 21oz. Total: ${totalOz}oz',
-            style: const TextStyle(color: Colors.grey, fontSize: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Daily Water Intake',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '1 bottle = 21oz. Total: ${totalOz}oz',
+                    style: const TextStyle(color: Colors.grey, fontSize: 14),
+                  ),
+                ],
+              ),
+              Builder(
+                builder: (context) {
+                  final remindersEnabled = SharedPrefsLogic.instance.getBool('water_reminders_enabled') ?? true;
+                  return IconButton(
+                    icon: Icon(
+                      remindersEnabled ? Icons.notifications_active : Icons.notifications_off_outlined,
+                      color: remindersEnabled ? Colors.amber : Colors.grey,
+                      size: 22,
+                    ),
+                    tooltip: remindersEnabled ? 'Water reminders active (every 8m)' : 'Water reminders off',
+                    onPressed: () async {
+                      final nextVal = !remindersEnabled;
+                      await SharedPrefsLogic.instance.setBool('water_reminders_enabled', nextVal);
+                      if (nextVal) {
+                        await NotificationService().requestPermissions();
+                        await NotificationService().syncWaterReminders(isEnabled: true);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Water reminders enabled (every 8 min when due)'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      } else {
+                        await NotificationService().cancelWaterReminders();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Water reminders disabled'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      }
+                      setState(() {});
+                    },
+                  );
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Wrap(

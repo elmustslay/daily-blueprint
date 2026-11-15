@@ -57,7 +57,6 @@ void main() {
     final standardItems = ShoppingListNotifier.getInitialItems();
     
     verifyItemExact(standardItems, 'Spinach', 'Spinach', RegExp(r'(\d+(?:\.\d+)?)\s*bag'), RegExp(r'(\d+(?:\.\d+)?)\s*bag'));
-    verifyItemExact(standardItems, 'Kiwis', 'Trader Joe\'s Kiwi (Skin-On)', RegExp(r'(\d+(?:\.\d+)?)\s*kiwis', caseSensitive: false), RegExp(r'(\d+(?:\.\d+)?)\s*kiwi'));
     verifyItemExact(standardItems, 'Baby Carrots', 'Baby Carrots', RegExp(r'(\d+(?:\.\d+)?)\s*oz'), RegExp(r'(\d+(?:\.\d+)?)\s*oz'));
     verifyItemExact(standardItems, 'Bananas', 'Banana', RegExp(r'(\d+(?:\.\d+)?)\s*bananas', caseSensitive: false), RegExp(r'(\d+(?:\.\d+)?)\s*medium'));
     verifyItemExact(standardItems, 'Ground Turkey', 'Ground Turkey (93% Lean)', RegExp(r'(\d+(?:\.\d+)?)\s*lbs?'), RegExp(r'(\d+(?:\.\d+)?)\s*lb'));

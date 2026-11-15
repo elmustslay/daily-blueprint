@@ -10,8 +10,8 @@ AGE = 23
 # WEIGH-IN CHECKPOINT: on this date the sim snaps to the real scale weight.
 # Assumes ALL weight lost since START_DATE was fat (lean held at each scenario's starting lean).
 # Set CHECKPOINT_WEIGHT = None to disable.
-CHECKPOINT_DATE = datetime.date(2026, 10, 6)
-CHECKPOINT_WEIGHT = 143.0
+CHECKPOINT_DATE = datetime.date(2026, 11, 14)
+CHECKPOINT_WEIGHT = 137.6
 
 # Activity Multipliers (applied to RMR only; TEF is computed separately below)
 # These capture: Resistance Training EAT + NEAT + Aerobic activity (steps/LISS/dance)
@@ -27,6 +27,7 @@ CHECKPOINT_WEIGHT = 143.0
 DAILY_STEPS_SCHEDULE = [
     (datetime.date(2026, 7, 27),  [6000, 8000, 10000, 4000, 4000, 10000, 8000]),    # 50k/wk original
     (datetime.date(2026, 10, 26), [8500, 5000, 15000, 4000, 4000, 15000, 8500]),    # 60k/wk: big Wed (LISS) + Sat (dance), Thu/Fri capped
+    (datetime.date(2026, 11, 14), [7500, 4000, 5500, 4000, 4000, 5500, 7500]),      # 38k/wk muscle-first: Mon/Sun 7.5k, Wed/Sat 5.5k, Tue/Thu/Fri capped at 4k
 ]
 
 def steps_for_date(d):

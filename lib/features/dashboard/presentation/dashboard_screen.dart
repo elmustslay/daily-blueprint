@@ -9,6 +9,7 @@ import '../../book_plan/presentation/book_plan_screen.dart';
 import '../../weight_track/presentation/weight_track_screen.dart';
 import '../../micro_macro_calorie_track/presentation/ingredients_screen.dart';
 import '../../learn_tigrinya/presentation/learn_tigrinya_screen.dart';
+import '../../backup/presentation/backup_screen.dart';
 import '../data/steps_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -30,23 +31,11 @@ class DashboardScreen extends ConsumerWidget {
                     return Text('Health Error: ${data.errorMessage}', style: const TextStyle(fontSize: 12, color: Colors.redAccent));
                   }
                   
-                  Widget textWidget;
-                  if (data.isDailyLimit) {
-                    int dailyLeft = data.dailyTarget - data.currentDailySteps;
-                    if (dailyLeft > 0) {
-                      textWidget = Text('You only have $dailyLeft left for the day to walk', style: const TextStyle(fontSize: 12, color: Colors.orangeAccent, fontWeight: FontWeight.bold));
-                    } else {
-                      textWidget = const Text('Daily step limit reached! Rest up.', style: TextStyle(fontSize: 12, color: Colors.redAccent, fontWeight: FontWeight.bold));
-                    }
-                  } else {
-                    String k(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k' : '$n';
-                    final weeklyPart = data.stepsRemainingWeekly > 0 ? '${k(data.stepsRemainingWeekly)} this wk' : 'week done!';
-                    if (data.stepsRemainingToday > 0) {
-                      textWidget = Text('${k(data.stepsRemainingToday)} left today · $weeklyPart', style: const TextStyle(fontSize: 12, color: Colors.blueAccent, fontWeight: FontWeight.bold));
-                    } else {
-                      textWidget = Text('Daily goal hit! · $weeklyPart', style: const TextStyle(fontSize: 12, color: Colors.greenAccent, fontWeight: FontWeight.bold));
-                    }
-                  }
+                  final banner = stepsBannerSpec(data);
+                  final textWidget = Text(
+                    banner.text,
+                    style: TextStyle(fontSize: 12, color: banner.color, fontWeight: FontWeight.bold),
+                  );
                   
                   return GestureDetector(
                     onTap: () {
@@ -76,6 +65,16 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            key: const ValueKey('dashboard_backup_button'),
+            tooltip: 'Backup & Restore',
+            icon: const Icon(Icons.import_export_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BackupScreen()),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(
@@ -227,69 +226,156 @@ class DashboardScreen extends ConsumerWidget {
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Aerobic Balance Sheet 📊', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
-              const SizedBox(height: 16),
-              
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const Text('Weekly Goal:', style: TextStyle(color: Colors.white70)),
-                Row(
-                  children: [
-                    Text('${data.targetWeeklySteps}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                    const SizedBox(width: 8),
-                    Consumer(
-                      builder: (context, ref, child) {
-                        return GestureDetector(
-                          onTap: () {
-                            _showEditGoalDialog(context, ref, data.targetWeeklySteps);
-                          },
-                          child: const Icon(Icons.edit, size: 16, color: Colors.blueAccent),
-                        );
-                      }
-                    ),
-                  ],
-                ),
-              ]),
-              const Divider(color: Colors.white24, height: 24),
-              
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const Text('Natural Steps:', style: TextStyle(color: Colors.white70)),
-                Text('${data.naturalSteps}', style: const TextStyle(color: Colors.greenAccent)),
-              ]),
-              const SizedBox(height: 16),
-              
-              const Text('Dance Equivalent:', style: TextStyle(color: Colors.white70)),
-              Text('${data.totalDanceSteps} steps', style: const TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
-              if (data.danceWorkouts.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('($danceHistory)\n${formatLastRecorded(data.danceWorkouts)}', style: const TextStyle(fontSize: 12, color: Colors.white38)),
-                ),
-              const SizedBox(height: 16),
+        const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        final int todayWeekday = data.weekdayOverride ?? DateTime.now().weekday;
+        final String todayCapLabel = formatStepsK(data.dailyGuideline);
 
-              const Text('LISS Equivalent:', style: TextStyle(color: Colors.white70)),
-              Text('${data.totalLissSteps} steps', style: const TextStyle(color: Colors.purpleAccent, fontWeight: FontWeight.bold)),
-              if (data.lissWorkouts.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('($lissHistory)\n${formatLastRecorded(data.lissWorkouts)}', style: const TextStyle(fontSize: 12, color: Colors.white38)),
-                ),
-              const Divider(color: Colors.white24, height: 24),
-              
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const Text('Remaining:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('${data.stepsRemainingWeekly}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
-              ]),
-              
-              const SizedBox(height: 24),
-              const Text('Note: 1 Active Calorie = 20 Steps (Conservative multiplier to guarantee fat loss). Resistance training is purposefully excluded to protect muscle repair calculations (EPOC).', style: TextStyle(fontSize: 11, color: Colors.white38, fontStyle: FontStyle.italic)),
-              const SizedBox(height: 24),
-            ],
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Aerobic Balance Sheet 📊', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+                  const SizedBox(height: 16),
+                  
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Weekly Goal:', style: TextStyle(color: Colors.white70)),
+                    Row(
+                      children: [
+                        Text('${data.targetWeeklySteps}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                        const SizedBox(width: 8),
+                        Consumer(
+                          builder: (context, ref, child) {
+                            return GestureDetector(
+                              onTap: () {
+                                _showEditGoalDialog(context, ref, data.targetWeeklySteps);
+                              },
+                              child: const Icon(Icons.edit, size: 16, color: Colors.blueAccent),
+                            );
+                          }
+                        ),
+                      ],
+                    ),
+                  ]),
+                  const Divider(color: Colors.white24, height: 24),
+                  
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Natural Steps:', style: TextStyle(color: Colors.white70)),
+                    Text('${data.naturalSteps}', style: const TextStyle(color: Colors.greenAccent)),
+                  ]),
+                  const SizedBox(height: 16),
+                  
+                  const Text('Dance Equivalent:', style: TextStyle(color: Colors.white70)),
+                  Text('${data.totalDanceSteps} steps', style: const TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+                  if (data.danceWorkouts.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('($danceHistory)\n${formatLastRecorded(data.danceWorkouts)}', style: const TextStyle(fontSize: 12, color: Colors.white38)),
+                    ),
+                  const SizedBox(height: 16),
+
+                  const Text('LISS Equivalent:', style: TextStyle(color: Colors.white70)),
+                  Text('${data.totalLissSteps} steps', style: const TextStyle(color: Colors.purpleAccent, fontWeight: FontWeight.bold)),
+                  if (data.lissWorkouts.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('($lissHistory)\n${formatLastRecorded(data.lissWorkouts)}', style: const TextStyle(fontSize: 12, color: Colors.white38)),
+                    ),
+                  const Divider(color: Colors.white24, height: 24),
+                  
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Remaining:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text('${data.stepsRemainingWeekly}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+                  ]),
+                  const SizedBox(height: 16),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Flexible(
+                        child: Text(
+                          'Daily Guidelines (38k/wk):',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white70),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Today: ${data.currentDailySteps} / $todayCapLabel cap',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: data.isOverDailyCap
+                              ? Colors.redAccent
+                              : (data.isDailyCapHit ? Colors.orangeAccent : Colors.white54),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: List.generate(kDailyStepTargets.length, (i) {
+                      final weekday = i + 1;
+                      final isCapDay = kStepLimitDays.contains(weekday);
+                      final isToday = weekday == todayWeekday;
+                      final targetLabel = formatStepsK(kDailyStepTargets[i]);
+                      final tileColor = isCapDay
+                          ? Colors.orangeAccent
+                          : (isToday ? Colors.blueAccent : Colors.white70);
+
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: isToday
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.white.withValues(alpha: 0.03),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isToday
+                                  ? (isCapDay ? Colors.orangeAccent : Colors.blueAccent)
+                                  : Colors.white12,
+                              width: isToday ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                dayLabels[i],
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+                                  color: isToday ? Colors.white : Colors.white54,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$targetLabel\n${isCapDay ? 'cap' : 'max'}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.15,
+                                  fontWeight: isToday ? FontWeight.bold : FontWeight.w600,
+                                  color: tileColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  const Text('Note: 1 Active Calorie = 20 Steps (Conservative multiplier to guarantee fat loss). Resistance training is purposefully excluded to protect muscle repair calculations (EPOC).', style: TextStyle(fontSize: 11, color: Colors.white38, fontStyle: FontStyle.italic)),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
           ),
         );
       }
@@ -328,7 +414,7 @@ class DashboardScreen extends ConsumerWidget {
                     Navigator.of(context).pop(); // close bottom sheet to refresh
                   },
                   icon: const Icon(Icons.restore, color: Colors.orangeAccent, size: 16),
-                  label: const Text('Reset to 60k', style: TextStyle(color: Colors.orangeAccent)),
+                  label: Text('Reset to ${kDefaultWeeklySteps ~/ 1000}k', style: const TextStyle(color: Colors.orangeAccent)),
                 ),
               ),
             ],
@@ -562,4 +648,55 @@ Widget _buildProgressBar(BuildContext context) {
       ),
     );
   }
+}
+
+/// Formats step counts compactly (e.g. 7500 -> '7.5k', 4000 -> '4k').
+String formatStepsK(int n) =>
+    n >= 1000 ? '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k' : '$n';
+
+/// Display specification for the dashboard's daily step guideline banner.
+class StepsBannerSpec {
+  final String text;
+  final Color color;
+
+  const StepsBannerSpec(this.text, this.color);
+}
+
+/// Builds the daily step banner text and color for [data].
+StepsBannerSpec stepsBannerSpec(StepsData data) {
+  if (data.isDailyLimit) {
+    final dailyLeft = data.dailyTarget - data.currentDailySteps;
+    if (dailyLeft > 0) {
+      return StepsBannerSpec(
+        'You only have $dailyLeft left for the day to walk',
+        Colors.orangeAccent,
+      );
+    }
+    return const StepsBannerSpec(
+      'Daily step limit reached! Rest up.',
+      Colors.redAccent,
+    );
+  }
+
+  final weeklyPart = data.stepsRemainingWeekly > 0
+      ? '${formatStepsK(data.stepsRemainingWeekly)} this wk'
+      : 'week done!';
+  final capLabel = formatStepsK(data.dailyGuideline);
+
+  if (data.stepsRemainingToday > 0) {
+    return StepsBannerSpec(
+      '${formatStepsK(data.stepsRemainingToday)} left today \u00b7 $weeklyPart',
+      Colors.blueAccent,
+    );
+  }
+  if (data.isOverDailyCap) {
+    return StepsBannerSpec(
+      'Over $capLabel cap (${formatStepsK(data.currentDailySteps)})! Rest up \u00b7 $weeklyPart',
+      Colors.redAccent,
+    );
+  }
+  return StepsBannerSpec(
+    '$capLabel cap hit! Stop here \u00b7 $weeklyPart',
+    Colors.orangeAccent,
+  );
 }

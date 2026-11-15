@@ -39,7 +39,6 @@ class _Portions {
   static const standaloneK2 = IngredientPortion(ingredient: IngredientsData.standaloneK2, amount: 1);
   static const vitaminE = IngredientPortion(ingredient: IngredientsData.vitaminE, amount: 1);
   static const omega3 = IngredientPortion(ingredient: IngredientsData.omega3, amount: 3);
-  static const biotin = IngredientPortion(ingredient: IngredientsData.biotinKeratin, amount: 1);
   
   static const zinc = IngredientPortion(ingredient: IngredientsData.zincPicolinate, amount: 1);
   static const whey = IngredientPortion(ingredient: IngredientsData.wheyIsolate, amount: 1);
@@ -51,7 +50,7 @@ class _Portions {
   static const calciumCitrate2 = IngredientPortion(ingredient: IngredientsData.calciumCitrate, amount: 2);
   static const calciumCitrate1 = IngredientPortion(ingredient: IngredientsData.calciumCitrate, amount: 1);
 
-  static const coreVitamins = [d3K2, standaloneK2, omega3, biotin];
+  static const coreVitamins = [d3K2, standaloneK2, omega3];
 }
 
 class _Recipes {
@@ -101,7 +100,7 @@ class _Routines {
 enum ProteinSource { salmon, beef, none }
 enum MorningSupplement { omega3, d3K2, vitaminE, zinc, copper }
 enum NutritionAddOn { whey, creatine, calcium, copper, nac, banana, postWorkoutBanana, midMorningBanana, preWorkoutBanana }
-enum RoutineModifier { caffeine, sparklingWater, standingDesk, cookSalmon, takeSunscreen, takeGymGloves, newBathTowel }
+enum RoutineModifier { sparklingWater, standingDesk, cookSalmon, takeSunscreen, takeGymGloves, newBathTowel }
 
 // ==========================================
 // CONFIGURATION CLASSES
@@ -356,7 +355,8 @@ class DailyPlanData {
         if (omega3) const DetailItem.trackable('3 softgel omega-3'),
         if (useD3K2) const DetailItem.trackable('1 D3-K2'),
         if (useD3K2) const DetailItem.trackable('1 standalone K2 (100mcg)') else const DetailItem.trackable('2 standalone K2 (100mcg each)'),
-        const DetailItem.trackable('1 cap Biotin+Keratin (10mg/500mg)'),
+        // Same time every day matters most for PrEP. Truvada/Descovy don't chelate with Mg/Zn/Ca (that's an integrase-inhibitor issue), so no spacing needed.
+        const DetailItem.trackable('💊 1 PrEP pill (with food, same time every day)'),
         if (vitaminE) const DetailItem.trackable('1 softgel Vitamin E (267mg)'),
         if (zinc) const DetailItem.trackable('1 cap Zinc Picolinate (30mg)'),
         if (copper) const DetailItem.trackable('1 cap Copper Glycinate (3mg)'),
@@ -370,7 +370,6 @@ class DailyPlanData {
           if (omega3) _Portions.omega3,
           if (useD3K2) _Portions.d3K2,
           if (useD3K2) _Portions.standaloneK2 else const IngredientPortion(ingredient: IngredientsData.standaloneK2, amount: 2),
-          _Portions.biotin,
           if (vitaminE) _Portions.vitaminE,
           if (zinc) _Portions.zinc,
           if (copper) const IngredientPortion(ingredient: IngredientsData.copperGlycinate, amount: 1),
@@ -412,7 +411,6 @@ class DailyPlanData {
     Set<RoutineModifier> modifiers = const {},
     String? afternoonSunscreen,
   }) {
-    final caffeine = modifiers.contains(RoutineModifier.caffeine);
     final sparklingWater = modifiers.contains(RoutineModifier.sparklingWater);
     final standingDesk = modifiers.contains(RoutineModifier.standingDesk);
     final banana = nutrition.contains(NutritionAddOn.banana);
@@ -424,7 +422,6 @@ class DailyPlanData {
       title: title, 
       icon: '💻', 
       details: [
-        if (caffeine) const DetailItem.trackable('☕️ Drink Caffeine around 9:30 am'),
         if (sparklingWater) const DetailItem('Drink Sparkling Water'),
         if (standingDesk && !isRefeedWeek()) const DetailItem('🧍‍♂️ Use Standing Desk for 3-4 hours'),
         if (midMorningBanana) const DetailItem('🍌 11:30 am: Eat 1 Medium Banana (Mid-Morning)'),
@@ -465,11 +462,13 @@ class DailyPlanData {
     List<DetailItem> details = const [],
     int sleepKiwiCount = 0,
     Set<NutritionAddOn> nutrition = const {},
+    int extraPreWorkoutBananas = 0,
   }) {
     final banana = nutrition.contains(NutritionAddOn.banana);
     final midMorningBanana = nutrition.contains(NutritionAddOn.midMorningBanana);
     final preWorkoutBanana = nutrition.contains(NutritionAddOn.preWorkoutBanana);
-    final bananaCount = (banana ? 1 : 0) + (midMorningBanana ? 1 : 0) + (preWorkoutBanana ? 1 : 0);
+    final preWorkoutBananaCount = (preWorkoutBanana ? 1 : 0) + extraPreWorkoutBananas;
+    final bananaCount = (banana ? 1 : 0) + (midMorningBanana ? 1 : 0) + preWorkoutBananaCount;
     final withCreatine = nutrition.contains(NutritionAddOn.creatine);
 
     return TimelineItem(
@@ -481,7 +480,8 @@ class DailyPlanData {
         ...details,
         if (midMorningBanana) const DetailItem('🍌 11:30 am: Eat 1 Medium Banana (Mid-Morning)'),
         if (banana) const DetailItem('🍌 4:30 pm: Eat 1 Medium Banana (Afternoon Snack)'),
-        if (preWorkoutBanana) const DetailItem('🍌 Eat 1 Medium Banana (Pre-Workout Phase 1)'),
+        // Eaten ~80 min pre-lift (not at 5:55) so the stomach is empty and blood glucose peaks at the bar.
+        if (preWorkoutBananaCount > 0) DetailItem('🍌 Eat $preWorkoutBananaCount Medium Banana${preWorkoutBananaCount > 1 ? "s" : ""} at the START of study (Pre-Workout — nothing to eat at 5:55)'),
         if (sleepKiwiCount > 0) DetailItem('Halfway through (~1hr before sleep): Eat $sleepKiwiCount Kiwi${sleepKiwiCount > 1 ? "s" : ""} & swish water (brush 20 min after)'),
       ],
       mealRecord: (sleepKiwiCount > 0 || bananaCount > 0 || withCreatine) ? MealRecord(items: [
@@ -496,20 +496,24 @@ class DailyPlanData {
     return TimelineItem(time: time, title: title, icon: icon);
   }
 
-  static TimelineItem _commuteToGym(String time, {String? reapplySunscreen, Set<RoutineModifier> modifiers = const {}, Set<NutritionAddOn> nutrition = const {}, bool isResistanceDay = true}) {
+  /// Pre-workout bananas that used to be eaten at the gym commute. On weekdays these are now
+  /// redistributed: 1 -> lunch, the rest -> start of pre-gym study (~5:00 pm).
+  static int _preWorkoutBananaTotal(bool isResistanceDay) =>
+      (isResistanceDay || isRefeedWeek()) ? (isRefeedWeek() ? 3 : 2) : 0;
+
+  static TimelineItem _commuteToGym(String time, {String? reapplySunscreen, Set<RoutineModifier> modifiers = const {}, Set<NutritionAddOn> nutrition = const {}, bool isResistanceDay = true, int preWorkoutBananaCount = 0}) {
     final takeGymGloves = modifiers.contains(RoutineModifier.takeGymGloves);
     final withWhey = nutrition.contains(NutritionAddOn.whey);
-    final preWorkoutBananaCount = (isResistanceDay || isRefeedWeek()) ? (isRefeedWeek() ? 3 : 2) : 0;
-    
+
     return TimelineItem(
       time: time,
       title: 'Get Dressed & Commute to Gym${isResistanceDay ? " (Resistance)" : " (LISS)"}',
       icon: '🚗',
       details: [
         const DetailItem('Get dressed for gym'),
-        if (isResistanceDay) const DetailItem.trackable('🧂 Mix 0.33 tsp Table Salt (electrolytes) in 21oz water bottle and drink it (front load)')
+        if (isResistanceDay) const DetailItem.trackable('🧂 Mix 0.33 tsp Table Salt (electrolytes) in 21oz water bottle — DON\'T chug it. Sip evenly between sets for the whole workout')
         else const DetailItem('💧 Drink one 21oz water bottle'),
-        if (preWorkoutBananaCount > 0) DetailItem('🍌 Eat $preWorkoutBananaCount Medium Bananas (Pre-Workout) literally right before walking out the door (digests during commute)'),
+        if (preWorkoutBananaCount > 0) DetailItem('🍌 Eat $preWorkoutBananaCount Medium Bananas (Pre-Workout)'),
         if (withWhey) const DetailItem('🥤 Mix 1 scoop whey isolate (30g protein) + 1 scoop creatine monohydrate (5g) in shaker bottle with 16oz water and ice (leave in car for later)'),
         if (reapplySunscreen != null) DetailItem(reapplySunscreen),
         if (takeGymGloves) const DetailItem('🧤 Grab Gym Gloves'),
@@ -551,7 +555,17 @@ class DailyPlanData {
         isCardio: true,
       );
     }
-    return TimelineItem(time: time, title: title, icon: isCardio ? '🏃' : '🏋️', isCardio: isCardio);
+    return TimelineItem(
+      time: time,
+      title: title,
+      icon: isCardio ? '🏃' : '🏋️',
+      isCardio: isCardio,
+      details: [
+        // Gym Plan already prescribes %-based Smart Warm-ups; this just adds intent (fast concentrics) to wake up the CNS.
+        if (!isCardio) const DetailItem('⚡ Warm-ups: follow the Gym Plan\'s Smart Warm-up, but push every warm-up rep as FAST as possible (controlled lowering)'),
+        if (!isCardio) const DetailItem('🧂 Keep sipping the salt water between sets'),
+      ],
+    );
   }
 
   static TimelineItem _salmonDinner(String time, {Set<RoutineModifier> modifiers = const {}, Set<NutritionAddOn> nutrition = const {NutritionAddOn.creatine}, bool withCreatine = false, bool isFullPastaDay = false, bool largeCarrots = false}) {
@@ -752,6 +766,16 @@ class DailyPlanData {
     final effectiveStudyTime = gym.preGymStudyTime ??
         (isOfficeDay ? '5:10-5:55 pm' : '5:00-5:55 pm');
     final effectiveSunscreen = isOfficeDay ? _Routines.reapplyHaruharu : _Routines.reapplyHur;
+    // Pre-workout bananas are no longer eaten at the 5:55 commute: 1 moves to lunch, rest to study start.
+    final movedPreWorkoutBananas = _preWorkoutBananaTotal(gym.isResistance);
+    final effectiveLunchBananas = lunchExtraBananas + (movedPreWorkoutBananas > 0 ? 1 : 0);
+    final studyExtraBananas = movedPreWorkoutBananas > 0 ? movedPreWorkoutBananas - 1 : 0;
+    final effectiveGrabAdditional = [
+      if (isOfficeDay && effectiveLunchBananas > 0) '🍌 Pack $effectiveLunchBananas Banana${effectiveLunchBananas > 1 ? "s" : ""} for lunch!',
+      if (grabThingsAdditional.isNotEmpty) grabThingsAdditional,
+    ].join(' | ');
+    // Coffee is only available at the office, so pre-workout caffeine is office lifting days only.
+    final preWorkoutCaffeine = isOfficeDay && gym.isResistance;
 
     return [
       _wakeup('8:00-8:10 am', nutrition: wakeupNutrition),
@@ -765,24 +789,28 @@ class DailyPlanData {
         isResistanceDay: gym.isResistance
       ),
       _getReady('8:30-8:50 am', skincare: effectiveSkincare, clothes: clothes),
-      if (isOfficeDay) _grabThings('8:50-8:55 am', additional: grabThingsAdditional),
+      if (isOfficeDay) _grabThings('8:50-8:55 am', additional: effectiveGrabAdditional),
       if (isOfficeDay) _commuteToWork('8:55-9:00 am'),
       _work(
         isOfficeDay ? '9:00-1:00 pm' : '8:50-1:00 pm', 
         details: amWorkDetails, 
-        modifiers: isOfficeDay ? {RoutineModifier.caffeine, RoutineModifier.sparklingWater, RoutineModifier.standingDesk} : {}, 
+        modifiers: isOfficeDay ? {RoutineModifier.sparklingWater, RoutineModifier.standingDesk} : {}, 
         nutrition: {}
       ),
-      _pastaLunch('1:00-1:30 pm', extraBananas: lunchExtraBananas, isFullPastaDay: isFullPastaDay),
+      _pastaLunch('1:00-1:30 pm', extraBananas: effectiveLunchBananas, isFullPastaDay: isFullPastaDay, bananaReason: 'Carb Load — 1 moved here from the gym commute'),
       _work(
         '1:30-5:00 pm', 
-        details: pmWorkDetails, 
+        details: [
+          ...pmWorkDetails,
+          // ~100mg at ~4:00 leaves ~40mg at 10:50 pm lights-out (vs ~100mg from 200mg at 5:00) to protect deep sleep.
+          if (preWorkoutCaffeine) const DetailItem.trackable('☕️ ~4:00-4:15 pm: 1 regular cup of black coffee (~100mg, NOT a large) — Pre-Workout. Only coffee of the day'),
+        ], 
         modifiers: isOfficeDay ? {RoutineModifier.sparklingWater, RoutineModifier.standingDesk} : {}, 
         nutrition: pmWorkNutrition, 
         afternoonSunscreen: effectiveSunscreen
       ),
       if (isOfficeDay) TimelineItem(time: '5:00-5:10 pm', title: 'Commute Home', icon: '🚗'),
-      _study(effectiveStudyTime, details: [const DetailItem('Study (Beat traffic before gym)')], nutrition: gym.preGymStudyNutrition),
+      _study(effectiveStudyTime, details: [const DetailItem('Study (Beat traffic before gym)')], nutrition: gym.preGymStudyNutrition, extraPreWorkoutBananas: studyExtraBananas),
       _commuteToGym(
         gym.commuteTime, 
         nutrition: gym.commuteNutrition, 
@@ -820,7 +848,7 @@ class DailyPlanData {
     pmWorkDetails: [DetailItem(_Routines.laundryBathTowels)],
     gym: const GymConfig(title: 'Chest, Shoulders & Triceps'),
     dinner: _salmonDinner('8:50-9:20 pm', modifiers: {RoutineModifier.cookSalmon}, nutrition: const {}), // Creatine is in post-gym whey shake
-    chores: const ChoresConfig(sleepKiwiCount: 2),
+    chores: const ChoresConfig(),
     bedPrep: const BedPrepConfig(modifiers: {RoutineModifier.newBathTowel}, isHarshActiveNight: true),
     magAmount: 3,
     nightSkincare: _Routines.bha,
@@ -834,7 +862,7 @@ class DailyPlanData {
     isOfficeDay: true,
     gym: const GymConfig(title: 'Legs (Quads & Calves)'),
     dinner: _salmonDinner('8:50-9:20 pm', nutrition: {NutritionAddOn.copper}), // Creatine is in post-gym whey shake
-    chores: const ChoresConfig(sleepKiwiCount: 2),
+    chores: const ChoresConfig(),
     magAmount: 3,
     nightSkincare: _Routines.joseon,
   );
@@ -888,7 +916,7 @@ class DailyPlanData {
       modifiers: {RoutineModifier.takeGymGloves},
     ),
     dinner: _beefDinner('8:30-9:00 pm', extraBananas: 3, isFullPastaDay: true, largeCarrots: true, withCreatine: false), // 4 -> 3: 4th banana moved to Sat lunch (refeed still > 200g net carbs). Creatine is in post-gym whey shake
-    chores: const ChoresConfig(time: '9:00-9:30 pm', sleepKiwiCount: 2),
+    chores: const ChoresConfig(time: '9:00-9:30 pm'),
     bedPrep: const BedPrepConfig(
       time: '9:30-10:00 pm',
       modifiers: {RoutineModifier.newBathTowel},
@@ -901,7 +929,6 @@ class DailyPlanData {
   );
 
   static List<TimelineItem> _buildFriday() => _buildStandardWeekday(
-    grabThingsAdditional: '🍌 Pack 1 Banana for lunch!',
     lunchExtraBananas: 1,
     clothes: 'Get dressed for work (cloud x 4)',
     morningSupplements: {MorningSupplement.copper},
@@ -929,7 +956,7 @@ class DailyPlanData {
     _pastaLunch('1:50-2:20 pm', extraBananas: 1, bananaReason: 'Muscle Shield: covers brain glucose so protein goes to muscle', withCreatine: true),
     ..._buildStudyCycle('2:20-5:10 pm', '5:10-5:30 pm', studyNutrition: {}),
     _study('5:30-6:20 pm'),
-    _commuteToGym('6:20-6:25 pm', reapplySunscreen: _Routines.reapplyHur, nutrition: {}, isResistanceDay: false),
+    _commuteToGym('6:20-6:25 pm', reapplySunscreen: _Routines.reapplyHur, nutrition: {}, isResistanceDay: false, preWorkoutBananaCount: _preWorkoutBananaTotal(false)),
     _gym('6:25-7:35 pm', 'Cardio (LISS) / Haircut', isCardio: true),
     TimelineItem(time: '7:35-7:45 pm', title: 'Commute Home', icon: '🚗'),
     _beefDinner('7:45-8:00 pm', withCreatine: false), // Creatine moved to lunch

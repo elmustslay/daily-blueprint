@@ -287,12 +287,15 @@ void main() {
           
           final detailsString = commute.details.map((d) => d.text.toLowerCase()).join(' ');
           
-          // Carb check
+          // Carb check (pre-workout bananas are eaten at the start of pre-gym study, ~80 min before lifting)
+          final commuteIdx = schedule.indexOf(commute);
+          final preGymStudy = schedule.sublist(0, commuteIdx).lastWhere((item) => item.title == 'Study Time');
           double totalCarbs = 0.0;
-          if (commute.mealRecord != null) {
-            totalCarbs = commute.mealRecord!.totalNutrition.carbs;
+          for (final item in [preGymStudy, commute]) {
+            if (item.mealRecord != null) totalCarbs += item.mealRecord!.totalNutrition.carbs;
           }
           expect(totalCarbs, greaterThanOrEqualTo(50.0), reason: '$day missing pre-workout carb (>50g) during ${isRefeed ? 'refeed' : 'cut'}');
+          expect(commute.mealRecord?.items.any((i) => i.ingredient.id == 'banana') ?? false, isFalse, reason: '$day: no bananas at the 5:55 commute (eat them at study start)');
           
           // Water check
           expect(detailsString, contains('21oz water bottle'), reason: '$day missing pre-workout water during ${isRefeed ? 'refeed' : 'cut'}');

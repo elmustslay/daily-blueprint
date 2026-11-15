@@ -385,33 +385,34 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> with SingleTicker
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.4)),
                       ),
-                      child: const Text('Wed & Sat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blueAccent)),
+                      child: const Text('Mon / Wed / Sat / Sun', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blueAccent)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text('⌚ Apple Watch → Workout → Indoor Walk', style: TextStyle(color: Colors.cyanAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+                const Text('⌚ Apple Watch → Workout → Indoor Walk or Dance', style: TextStyle(color: Colors.cyanAccent, fontSize: 13, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 const Text('Step-by-Step Execution:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 15)),
                 const SizedBox(height: 8),
-                Text(
-                  '1️⃣ THE SETUP (${DailyPlanData.isRefeedWeek() ? "40 mins" : "1 hour"})\n'
+                const Text(
+                  '1️⃣ INDOOR WALK SETUP (To hit daily step balance)\n'
                   '   • Machine: Incline Treadmill\n'
-                  '   • Incline: 10% - 15% (as high as comfortable)\n'
-                  '   • Speed: 2.5 - 3.2 mph (Do NOT jog, just a brisk walk)\n\n'
-                  '2️⃣ WARM-UP & TIMING\n'
-                  '   • DO NOT start your timer immediately.\n'
-                  '   • Walk until your heart rate reaches strictly 130-140 bpm.\n'
-                  '   • ONCE you hit the zone, START the ${DailyPlanData.isRefeedWeek() ? "40-minute" : "1-hour"} timer. The goal is to spend the entire duration strictly in this zone.\n\n'
-                  '3️⃣ THE GOLDEN RULES (Aesthetics)\n'
-                  '   • 🚫 DO NOT hold the handrails. Pump your arms. Holding on burns 30% fewer calories.\n'
-                  '   • Swipe left on your Apple Watch to view the live Heart Rate Zones.\n'
-                  '   • Your target is strictly Zone 2 (130 - 140 bpm).\n\n'
-                  '4️⃣ LIVE TROUBLESHOOTING\n'
-                  '   • If your HR hits 145+ (Zone 3), flatten the incline slightly to bring it back to ~135 bpm (don\'t drop it too low, you want to hover near the top).\n'
-                  '   • If your HR drops below 130, crank the incline to MAX.\n'
-                  '   • Result: You will sweat heavily but be able to hold a conversation without gasping. This strips pure facial/belly fat without burning muscle or causing cortisol bloating.',
-                  style: const TextStyle(color: Colors.white70, height: 1.6),
+                  '   • Incline: 10% (gentle on calves/quads for Tuesday Leg Press)\n'
+                  '   • Speed: 2.7 mph (you can go faster — e.g. 2.8–3.0 mph — if your HR drops under 120 bpm; do NOT jog)\n\n'
+                  '2️⃣ DANCING ALTERNATIVE (Eskista)\n'
+                  '   • Wear supportive sneakers (NO socks on bare tile — protects arches/heels and prevents slips).\n'
+                  '   • Upper-body/shoulder Eskista movement with ZERO jumping.\n'
+                  '   • Keep feet grounded: don\'t lift your feet if possible at all (slide/glide only if possible; if you do lift a foot, set it back down slowly).\n\n'
+                  '3️⃣ WATCH TIMING & TARGET HR\n'
+                  '   • Start your Watch workout only when ready to move, and end it right when done (Active Calories × 20 = steps).\n'
+                  '   • Target HR: 115–130 bpm (135 bpm max; stay under 140 bpm).\n'
+                  '   • Swipe left on your Apple Watch to view live Heart Rate Zones.\n\n'
+                  '4️⃣ LIVE TROUBLESHOOTING & GOLDEN RULES\n'
+                  '   • 🚫 DO NOT hold the treadmill handrails. Swing your arms naturally.\n'
+                  '   • If HR drops under 120 bpm: bump treadmill speed up slightly (keep incline at 10%).\n'
+                  '   • If HR hits 135–140+: slow speed slightly rather than pushing harder.\n'
+                  '   • Result: Clean fat burn and step-quota completion without frying leg recovery or spiking cortisol.',
+                  style: TextStyle(color: Colors.white70, height: 1.6),
                 ),
               ],
             ),

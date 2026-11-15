@@ -17,24 +17,28 @@ class SqliteDb {
     return await openDatabase(
       path,
       version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            exercise_id TEXT NOT NULL,
-            weight REAL NOT NULL,
-            date TEXT NOT NULL,
-            set_index INTEGER DEFAULT 1
-          )
-        ''');
-        await db.execute('''
-          CREATE TABLE body_weight (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            weight REAL NOT NULL,
-            date TEXT NOT NULL UNIQUE
-          )
-        ''');
-      },
+      onCreate: createSchema,
     );
+  }
+
+  /// Creates all tables. Public so tests can build an isolated DB with the
+  /// exact production schema.
+  static Future<void> createSchema(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        exercise_id TEXT NOT NULL,
+        weight REAL NOT NULL,
+        date TEXT NOT NULL,
+        set_index INTEGER DEFAULT 1
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE body_weight (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        weight REAL NOT NULL,
+        date TEXT NOT NULL UNIQUE
+      )
+    ''');
   }
 }

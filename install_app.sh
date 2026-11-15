@@ -54,8 +54,8 @@ rm -rf build/ios
 # ── Build & install ───────────────────────────────────────────────────────
 cyan "Building the app (this takes ~90 seconds)..."
 
-# Build the release bundle explicitly
-flutter build ios --release
+# Build the release bundle explicitly for the target device
+flutter build ios --release -d "$DEVICE_ID"
 
 cyan "Installing the app to your iPhone via devicectl..."
 cyan "Keep your phone UNLOCKED during installation."
@@ -70,3 +70,7 @@ green ""
 green "  The app will work for 7 days."
 green "  Re-run this script to refresh."
 green "============================================"
+
+# Automatically reclaim ~10-15 GB by wiping debug symbol caches that Xcode creates during device connection
+rm -rf ~/Library/Developer/Xcode/iOS\ DeviceSupport/* 2>/dev/null || true
+

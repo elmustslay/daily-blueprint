@@ -6,24 +6,25 @@ import '../../daily_plan/data/daily_plan_data.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Daily step targets indexed [Mon..Sun] = 60,000/week.
+/// Daily step targets indexed [Mon..Sun] = 38,000/week.
 /// Keep in sync with the LAST entry of DAILY_STEPS_SCHEDULE in
 /// personal_py_simulation/body_fat_calculator.py.
-const List<int> kDailyStepTargets = [8500, 5000, 15000, 4000, 4000, 15000, 8500];
+const List<int> kDailyStepTargets = [7500, 4000, 5500, 4000, 4000, 5500, 7500];
 
-/// Thu/Fri are recovery days: the daily number is a CAP, not a goal.
-const Set<int> kStepLimitDays = {DateTime.thursday, DateTime.friday};
+/// Tue/Thu/Fri are low-step days (Leg Press + recovery): the 4k number is a CAP, not a goal.
+const Set<int> kStepLimitDays = {
+  DateTime.tuesday,
+  DateTime.thursday,
+  DateTime.friday,
+};
 
-/// On Saturday, leave at most this many steps for Sunday.
-const int kSundayReserveSteps = 5000;
-
-const int kDefaultWeeklySteps = 60000;
-/// The old default; upgraded to 60k ONCE (see _migratedKey), never again.
-const int _kLegacyWeeklySteps = 50000;
+const int kDefaultWeeklySteps = 38000;
+/// Previous defaults; upgraded to 38k ONCE (see _migratedKey), never again.
+const Set<int> _kLegacyWeeklySteps = {50000, 60000};
 
 class TargetWeeklyStepsNotifier extends Notifier<int> {
   static const _key = 'target_weekly_steps';
-  static const _migratedKey = 'target_weekly_steps_60k_migrated';
+  static const _migratedKey = 'target_weekly_steps_38k_migrated';
   SharedPreferences? _prefs;
 
   @override
@@ -34,10 +35,10 @@ class TargetWeeklyStepsNotifier extends Notifier<int> {
 
   Future<void> _load() async {
     _prefs = await SharedPreferences.getInstance();
-    // One-time upgrade of the old 50k default to 60k. After this runs, any value
-    // you set yourself (including 50k) is kept as-is.
+    // One-time upgrade of previous defaults (50k/60k) to 38k. After this runs,
+    // any value you set yourself is kept as-is.
     if (!(_prefs!.getBool(_migratedKey) ?? false)) {
-      if (_prefs!.getInt(_key) == _kLegacyWeeklySteps) {
+      if (_kLegacyWeeklySteps.contains(_prefs!.getInt(_key))) {
         await _prefs!.setInt(_key, kDefaultWeeklySteps);
       }
       await _prefs!.setBool(_migratedKey, true);
@@ -77,6 +78,7 @@ class StepsData {
   final bool isLissDay;
   final String? errorMessage;
   final int currentDailySteps;
+  final int? weekdayOverride;
 
   StepsData({
     required this.targetWeeklySteps,
@@ -86,36 +88,27 @@ class StepsData {
     this.isLissDay = false,
     this.errorMessage,
     this.currentDailySteps = 0,
+    this.weekdayOverride,
   });
+
+  int get _weekday => weekdayOverride ?? DateTime.now().weekday;
 
   int get totalDanceSteps => danceWorkouts.fold(0, (sum, log) => sum + log.stepsEquivalent);
   int get totalLissSteps => lissWorkouts.fold(0, (sum, log) => sum + log.stepsEquivalent);
   int get currentWeeklySteps => naturalSteps + totalDanceSteps + totalLissSteps;
   int get stepsRemainingWeekly => targetWeeklySteps > currentWeeklySteps ? targetWeeklySteps - currentWeeklySteps : 0;
 
-  bool get isDailyLimit => kStepLimitDays.contains(DateTime.now().weekday);
+  bool get isDailyLimit => kStepLimitDays.contains(_weekday);
 
-  /// Weekly steps still needed as of the START of today (today's steps excluded),
-  /// so today's goal stays stable while you walk.
-  int get _remainingAtDayStart =>
-      math.max(0, targetWeeklySteps - (currentWeeklySteps - currentDailySteps));
+  /// Daily step guideline/cap from [kDailyStepTargets] for the current weekday.
+  int get dailyGuideline => kDailyStepTargets[_weekday - 1];
 
-  /// Today's goal:
-  /// - Thu/Fri: fixed cap.
-  /// - Saturday: what's left for the week minus [kSundayReserveSteps]; if that
-  ///   would be <= 0, just whatever is left for the week.
-  /// - Other days: the day's target, but never more than what's left for the week.
-  int get dailyTarget {
-    final wd = DateTime.now().weekday;
-    final base = kDailyStepTargets[wd - 1];
-    if (isDailyLimit) return base;
-    final left = _remainingAtDayStart;
-    if (wd == DateTime.saturday) {
-      final t = left - kSundayReserveSteps;
-      return t > 0 ? t : left;
-    }
-    return math.min(base, left);
-  }
+  bool get isDailyCapHit => currentDailySteps >= dailyGuideline;
+  bool get isOverDailyCap => currentDailySteps > dailyGuideline;
+
+  /// Fixed daily target/cap from [kDailyStepTargets]: extra steps earlier in the
+  /// week do not lower or clamp later days (including Sat/Sun) to 0.
+  int get dailyTarget => dailyGuideline;
 
   int get stepsRemainingToday => math.max(0, dailyTarget - currentDailySteps);
 }
@@ -130,8 +123,8 @@ final stepsProvider = FutureProvider<StepsData>((ref) async {
   final now = DateTime.now();
   final dayOfWeek = now.weekday; // 1 = Monday, 7 = Sunday
   
-  // The physics engine sweet spot (matches Python simulation DAILY_STEPS array)
-  // [6000, 8000, 10000, 4000, 4000, 10000, 8000] = 50,000 steps/week
+  // The physics engine sweet spot (matches Python simulation DAILY_STEPS_SCHEDULE)
+  // [7500, 4000, 5500, 4000, 4000, 5500, 7500] = 38,000 steps/week
   bool isLissDay = (dayOfWeek == DateTime.wednesday || dayOfWeek == DateTime.saturday);
   int weeklyTarget = targetWeeklySteps;
 
@@ -165,7 +158,8 @@ final stepsProvider = FutureProvider<StepsData>((ref) async {
       
       // 2. Fetch Workouts
       List<WorkoutLog> allTrackedWorkouts = [];
-      List<HealthDataPoint> workouts = await Health().getHealthDataFromTypes(startTime: monday, endTime: now, types: [HealthDataType.WORKOUT]);
+      List<HealthDataPoint> rawWorkouts = await Health().getHealthDataFromTypes(startTime: monday, endTime: now, types: [HealthDataType.WORKOUT]);
+      List<HealthDataPoint> workouts = Health().removeDuplicates(rawWorkouts);
       for (var point in workouts) {
         if (point.value is WorkoutHealthValue) {
           WorkoutHealthValue workout = point.value as WorkoutHealthValue;
@@ -207,7 +201,32 @@ final stepsProvider = FutureProvider<StepsData>((ref) async {
           WorkoutHealthValue workout = point.value as WorkoutHealthValue;
           String typeName = workout.workoutActivityType.toString().toUpperCase();
           if (typeName.contains('DANCE') || typeName.contains('WALK') || typeName.contains('ELLIPTICAL')) {
-            int workoutSteps = await Health().getTotalStepsInInterval(point.dateFrom, point.dateTo) ?? 0;
+            // Layer 1: Query with ±2 minute buffer to prevent HealthKit's .strictStartDate
+            // from discarding samples that started seconds before point.dateFrom.
+            int workoutSteps = 0;
+            try {
+              final bufferedStart = point.dateFrom.subtract(const Duration(minutes: 2));
+              DateTime bufferedEnd = point.dateTo.add(const Duration(minutes: 2));
+              if (bufferedEnd.isAfter(now)) bufferedEnd = now;
+              workoutSteps = await Health().getTotalStepsInInterval(bufferedStart, bufferedEnd) ?? 0;
+            } catch (_) {}
+
+            // Layer 2: Deterministic fallback if HealthKit returned 0 (e.g. sub-daily aggregation limitation).
+            if (workoutSteps <= 0) {
+              if (workout.totalSteps != null && workout.totalSteps! > 0) {
+                workoutSteps = workout.totalSteps!;
+              } else if (workout.totalDistance != null && workout.totalDistance! > 0) {
+                // Average stride length ~0.75m per step
+                workoutSteps = (workout.totalDistance! / 0.75).round();
+              } else {
+                // Average walking/aerobic cadence ~110 steps/min
+                final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
+                if (minutes > 0) {
+                  workoutSteps = minutes * 110;
+                }
+              }
+            }
+
             naturalSteps = naturalSteps - workoutSteps;
             if (naturalSteps < 0) naturalSteps = 0;
             if (point.dateFrom.isAfter(todayStart) || point.dateFrom.isAtSameMomentAs(todayStart)) {
