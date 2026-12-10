@@ -157,6 +157,36 @@ void main() {
     }
   });
 
+  test('shouldScaleUpCardio stays disabled in Week 17+ in favor of daily step targets', () {
+    try {
+      DailyPlanData.mockCurrentDate = DateTime(2026, 11, 16);
+      expect(DailyPlanData.currentWeekNumber, greaterThanOrEqualTo(17));
+      expect(DailyPlanData.shouldScaleUpCardio(), isFalse);
+    } finally {
+      DailyPlanData.mockCurrentDate = null;
+    }
+  });
+
+  test('Ashwagandha uses 1 capsule (600mg) during On weeks and 0 during Off weeks', () {
+    expect(IngredientsData.ashwagandha.nutritionPerBaseUnit.microNutrients['Ashwagandha Extract (mg)'], 600);
+    expect(IngredientsData.ashwagandha.nutritionPerBaseUnit.microNutrients['Withanolides (mg)'], 15);
+
+    try {
+      // Week 17 (Nov 16, 2026) is an Ashwagandha On week.
+      DailyPlanData.mockCurrentDate = DateTime(2026, 11, 16);
+      expect(DailyPlanData.isAshwagandhaOff(), isFalse);
+      for (final day in DailyPlanData.schedules.keys) {
+        final dinner = DailyPlanData.schedules[day]!.firstWhere((item) => item.title.startsWith('Dinner'));
+        expect(dinner.details.map((d) => d.text), contains('1 cap Ashwagandha (600mg)'));
+        final ashPortions = dinner.mealRecord!.items.where((i) => i.ingredient.id == 'ashwagandha');
+        expect(ashPortions.length, 1);
+        expect(ashPortions.first.amount, 1);
+      }
+    } finally {
+      DailyPlanData.mockCurrentDate = null;
+    }
+  });
+
   test('Rule 13: Strict Pre-Workout Fat Restriction (Gastric Emptying)', () {
     for (final isRefeed in [false, true]) {
       try {

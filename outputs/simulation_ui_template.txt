@@ -57,7 +57,7 @@
   - Cook Salmon (3 portions): start 1st portion (eat 1/2, save 1/2 in fridge)
   - 🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)
   - 1/3 serving of my pasta
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
 [9:20-9:50 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
   - The 7 bottles water are separate from this. This is in addition to that. So 7 bottles + this.
@@ -153,7 +153,7 @@
   - Start a new portion of Salmon (eat 1/2, save other 1/2 in fridge)
   - 🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)
   - 1/3 serving of my pasta
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
 [9:20-9:50 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
   - The 7 bottles water are separate from this. This is in addition to that. So 7 bottles + this.
@@ -242,7 +242,7 @@
   - Start a new portion of Salmon (eat 1/2, save other 1/2 in fridge)
   - 🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)
   - 1/3 serving of my pasta
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
 [8:20-8:50 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
   - The 7 bottles water are separate from this. This is in addition to that. So 7 bottles + this.
@@ -321,7 +321,7 @@
 [8:30-9:00 pm] Dinner
   - Start a new portion of Ground Beef (eat 1/2, save other 1/2 in fridge)
   - 🥕 Eat 32% of bag (54/7 oz, ~31 baby carrots)
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
   - 🍌 Eat 3 Medium Bananas (Post-Workout Carb Load)
 [9:00-9:30 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
@@ -415,7 +415,7 @@
 [8:50-9:20 pm] Dinner
   - Start a new portion of Ground Beef (eat 1/2, save other 1/2 in fridge)
   - 🥕 Eat 32% of bag (54/7 oz, ~31 baby carrots)
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
   - 🍌 Eat 3 Medium Bananas (Post-Workout Carb Load)
 [9:20-9:50 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
@@ -498,7 +498,7 @@
   - Start a new portion of Ground Beef (eat 1/2, save other 1/2 in fridge)
   - 🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)
   - 1/3 serving of my pasta
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
 [8:00-8:50 pm] Chores & Clean Up
   - 1 scoop Casein in 10oz water -> Swish/drink water after
   - The 7 bottles water are separate from this. This is in addition to that. So 7 bottles + this.
@@ -570,7 +570,7 @@
 [4:00-4:30 pm] Dinner (Eat fresh Chipotle)
   - Chipotle Bowl (MINI-REFEED): single chicken, double white rice, SINGLE black beans, extra fajita veggies (NO SOUR CREAM)
   - 🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)
-{{#if !isAshwagandhaOff}}  - 2 cap Ashwagandha{{/if}}
+{{#if !isAshwagandhaOff}}  - 1 cap Ashwagandha (600mg){{/if}}
 [4:30-7:30 pm] Cooking / Meal Prep
   - Meal Prep: Pasta (6 portions)
   - Put ground beef in freezer

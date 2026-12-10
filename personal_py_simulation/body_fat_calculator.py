@@ -1,7 +1,7 @@
 import datetime, json, os, shutil, subprocess
 
 START_DATE = datetime.date(2026, 7, 27)
-TARGET_DATE = datetime.date(2026, 12, 17)
+TARGET_DATE = datetime.date(2026, 12, 13)
 
 STARTING_WEIGHT = 156.0
 STARTING_BF_PCT = 31.2
@@ -10,8 +10,8 @@ AGE = 23
 # WEIGH-IN CHECKPOINT: on this date the sim snaps to the real scale weight.
 # Assumes ALL weight lost since START_DATE was fat (lean held at each scenario's starting lean).
 # Set CHECKPOINT_WEIGHT = None to disable.
-CHECKPOINT_DATE = datetime.date(2026, 11, 14)
-CHECKPOINT_WEIGHT = 137.6
+CHECKPOINT_DATE = datetime.date(2026, 12, 10)
+CHECKPOINT_WEIGHT = 136.0
 
 # Activity Multipliers (applied to RMR only; TEF is computed separately below)
 # These capture: Resistance Training EAT + NEAT + Aerobic activity (steps/LISS/dance)

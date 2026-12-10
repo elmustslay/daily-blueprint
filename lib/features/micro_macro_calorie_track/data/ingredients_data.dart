@@ -966,11 +966,11 @@ static const Ingredient marinaraSauce = Ingredient(
   static const Ingredient ashwagandha = Ingredient(
     id: 'ashwagandha',
     name: 'Ashwagandha',
-    baseUnit: 'capsule', // Converted from 2-capsule serving
+    baseUnit: 'capsule', // 600mg Withania somnifera root (min. 2.5% total withanolides)
     nutritionPerBaseUnit: NutritionFact(
       microNutrients: {
-        'Ashwagandha Extract (mg)': 250,
-        'Black Pepper Extract (mg)': 2.5,
+        'Ashwagandha Extract (mg)': 600,
+        'Withanolides (mg)': 15,
       },
     ),
   );

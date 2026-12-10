@@ -50,6 +50,8 @@ class _Portions {
   static const calciumCitrate2 = IngredientPortion(ingredient: IngredientsData.calciumCitrate, amount: 2);
   static const calciumCitrate1 = IngredientPortion(ingredient: IngredientsData.calciumCitrate, amount: 1);
 
+  static const ashwagandha = IngredientPortion(ingredient: IngredientsData.ashwagandha, amount: 1);
+
   static const coreVitamins = [d3K2, standaloneK2, omega3];
 }
 
@@ -95,6 +97,7 @@ class _Routines {
 
   // Weekend creatine (weekdays it's in the post-gym whey shake)
   static const String creatineWithWater = '1 scoop creatine monohydrate (5g) mixed into a FULL 16oz water (drink it all)';
+  static const String ashwagandha = '1 cap Ashwagandha (600mg)';
 }
 
 enum ProteinSource { salmon, beef, none }
@@ -247,7 +250,9 @@ class DailyPlanData {
       '• Isolations: failure on the LAST set only\n\n'
       '⚡ Clear the fatigue. Keep the muscle. Trust the math.';
 
-  static bool shouldScaleUpCardio() => currentWeekNumber >= 17;
+  // Obsolete Week-17 cardio escalation disabled: replaced by the 38k/wk
+  // [7500, 4000, 5500, 4000, 4000, 5500, 7500] daily step targets/caps.
+  static bool shouldScaleUpCardio() => false;
   static bool isBloodDonationWeek() => currentWeekNumber > 0 && currentWeekNumber % 22 == 0;
 
   static bool isWinter() {
@@ -435,14 +440,22 @@ class DailyPlanData {
     );
   }
 
-  static TimelineItem _pastaLunch(String time, {int extraBananas = 0, bool isFullPastaDay = false, String bananaReason = 'Refeed Carb Load', bool withCreatine = false}) {
+  static TimelineItem _pastaLunch(
+    String time, {
+    int extraBananas = 0,
+    bool isFullPastaDay = false,
+    String bananaReason = 'Refeed Carb Load',
+    String? pastaNote,
+    bool withCreatine = false,
+  }) {
     final isFullLunch = isRefeedWeek() || isFullPastaDay;
+    final pastaBase = isFullLunch ? '1 full serving of my pasta' : '2/3 serving of my pasta';
     return TimelineItem(
       time: time,
       title: 'Lunch',
       icon: '🍝',
       details: [
-        if (isFullLunch) const DetailItem('1 full serving of my pasta') else const DetailItem('2/3 serving of my pasta'),
+        DetailItem(pastaNote != null ? '$pastaBase ($pastaNote)' : pastaBase),
         if (extraBananas > 0) DetailItem('🍌 Eat $extraBananas Medium Banana${extraBananas > 1 ? "s" : ""} ($bananaReason)'),
         if (withCreatine) const DetailItem.trackable(_Routines.creatineWithWater),
         DetailItem.trackable(_Routines.miralax),
@@ -585,7 +598,7 @@ class DailyPlanData {
         if (cook) const DetailItem('Cook Salmon (3 portions): start 1st portion (eat 1/2, save 1/2 in fridge)') else const DetailItem('Start a new portion of Salmon (eat 1/2, save other 1/2 in fridge)'), 
         DetailItem(largeCarrots ? '🥕 Eat 32% of bag (54/7 oz, ~31 baby carrots)' : '🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)'),
         if (eatPastaThird) const DetailItem('1/3 serving of my pasta'),
-        if (showAshwagandha) const DetailItem.trackable('2 cap Ashwagandha'),
+        if (showAshwagandha) const DetailItem.trackable(_Routines.ashwagandha),
         if (isRefeedWeek()) const DetailItem('🍚 REFEED WEEK: Include 0.5 cups (dry) cooked Quinoa'),
       ],
       mealRecord: MealRecord(
@@ -593,7 +606,7 @@ class DailyPlanData {
           if (effectiveWithCreatine) _Portions.creatine,
           if (copper) const IngredientPortion(ingredient: IngredientsData.copperGlycinate, amount: 1),
           largeCarrots ? _Portions.babyCarrotsLarge : _Portions.babyCarrotsRegular,
-          if (showAshwagandha) const IngredientPortion(ingredient: IngredientsData.ashwagandha, amount: 2),
+          if (showAshwagandha) _Portions.ashwagandha,
         ], 
         recipeItems: [
           _Recipes.salmonHalf,
@@ -616,7 +629,7 @@ class DailyPlanData {
         const DetailItem('Start a new portion of Ground Beef (eat 1/2, save other 1/2 in fridge)'), 
         DetailItem(largeCarrots ? '🥕 Eat 32% of bag (54/7 oz, ~31 baby carrots)' : '🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)'),
         if (eatPastaThird) const DetailItem('1/3 serving of my pasta'),
-        if (showAshwagandha) const DetailItem.trackable('2 cap Ashwagandha'),
+        if (showAshwagandha) const DetailItem.trackable(_Routines.ashwagandha),
         if (isRefeedWeek()) const DetailItem('🍚 REFEED WEEK: Include 0.5 cups (dry) cooked Quinoa'),
         if (extraBananas > 0) DetailItem('🍌 Eat $extraBananas Medium Bananas (Post-Workout Carb Load)'),
       ],
@@ -624,7 +637,7 @@ class DailyPlanData {
         items: [
           if (withCreatine) _Portions.creatine,
           largeCarrots ? _Portions.babyCarrotsLarge : _Portions.babyCarrotsRegular,
-          if (showAshwagandha) const IngredientPortion(ingredient: IngredientsData.ashwagandha, amount: 2),
+          if (showAshwagandha) _Portions.ashwagandha,
           if (extraBananas > 0) IngredientPortion(ingredient: IngredientsData.banana, amount: extraBananas.toDouble()),
         ], 
         recipeItems: [
@@ -757,6 +770,9 @@ class DailyPlanData {
     BedPrepConfig bedPrep = const BedPrepConfig(),
     Set<NutritionAddOn> wakeupNutrition = const {},
     int lunchExtraBananas = 0,
+    String lunchBananaReason = 'Carb Load — 1 moved here from the gym commute',
+    String? lunchBananaPackNote,
+    String? lunchPastaNote,
     String grabThingsAdditional = '',
     bool isFullPastaDay = false,
     bool prepTomorrowPasta = true,
@@ -770,8 +786,11 @@ class DailyPlanData {
     final movedPreWorkoutBananas = _preWorkoutBananaTotal(gym.isResistance);
     final effectiveLunchBananas = lunchExtraBananas + (movedPreWorkoutBananas > 0 ? 1 : 0);
     final studyExtraBananas = movedPreWorkoutBananas > 0 ? movedPreWorkoutBananas - 1 : 0;
+    final lunchBananaPackText =
+        '🍌 Pack $effectiveLunchBananas Banana${effectiveLunchBananas > 1 ? "s" : ""} for lunch'
+        '${lunchBananaPackNote != null ? " $lunchBananaPackNote" : "!"}';
     final effectiveGrabAdditional = [
-      if (isOfficeDay && effectiveLunchBananas > 0) '🍌 Pack $effectiveLunchBananas Banana${effectiveLunchBananas > 1 ? "s" : ""} for lunch!',
+      if (isOfficeDay && effectiveLunchBananas > 0) lunchBananaPackText,
       if (grabThingsAdditional.isNotEmpty) grabThingsAdditional,
     ].join(' | ');
     // Coffee is only available at the office, so pre-workout caffeine is office lifting days only.
@@ -797,7 +816,13 @@ class DailyPlanData {
         modifiers: isOfficeDay ? {RoutineModifier.sparklingWater, RoutineModifier.standingDesk} : {}, 
         nutrition: {}
       ),
-      _pastaLunch('1:00-1:30 pm', extraBananas: effectiveLunchBananas, isFullPastaDay: isFullPastaDay, bananaReason: 'Carb Load — 1 moved here from the gym commute'),
+      _pastaLunch(
+        '1:00-1:30 pm',
+        extraBananas: effectiveLunchBananas,
+        isFullPastaDay: isFullPastaDay,
+        bananaReason: lunchBananaReason,
+        pastaNote: lunchPastaNote,
+      ),
       _work(
         '1:30-5:00 pm', 
         details: [
@@ -906,7 +931,10 @@ class DailyPlanData {
     lunchExtraBananas: 1,
     clothes: 'Get dressed for the gym',
     morningProtein: ProteinSource.salmon,
-    amWorkDetails: [DetailItem(_Routines.laundryRegular), const DetailItem('Run Dishwasher')],
+    amWorkDetails: [
+      DetailItem(_Routines.laundryRegular),
+      const DetailItem('Run Dishwasher'),
+    ],
     pmWorkDetails: [const DetailItem('Cook 1lb ground beef (divide in 4, 4 fridge) while working')],
     gym: const GymConfig(
       title: 'Back, Biceps & Forearms',
@@ -1016,7 +1044,7 @@ class DailyPlanData {
             : const DetailItem('Chipotle Bowl (MINI-REFEED): single chicken, double white rice, SINGLE black beans, extra fajita veggies (NO SOUR CREAM)'),
         const DetailItem('🥕 Eat 7% of bag (12/7 oz, ~7 baby carrots)'),
         if (isRefeedWeek()) const DetailItem('🍌 1 Medium Banana (REFEED WEEK)'),
-        if (!isAshwagandhaOff()) const DetailItem.trackable('2 cap Ashwagandha'),
+        if (!isAshwagandhaOff()) const DetailItem.trackable(_Routines.ashwagandha),
       ], 
       mealRecord: MealRecord(
         items: [
@@ -1026,7 +1054,7 @@ class DailyPlanData {
           ),
           if (isRefeedWeek()) const IngredientPortion(ingredient: IngredientsData.banana, amount: 1),
           const IngredientPortion(ingredient: IngredientsData.babyCarrots, amount: 12 / 7),
-          if (!isAshwagandhaOff()) const IngredientPortion(ingredient: IngredientsData.ashwagandha, amount: 2),
+          if (!isAshwagandhaOff()) _Portions.ashwagandha,
         ], 
         recipeItems: const []
       )
